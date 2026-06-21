@@ -1,0 +1,9 @@
+cd C:\Users\R\Desktop\project
+npm run dev --workspace=backend
+
+cd C:\Users\R\Desktop\project
+npm run dev --workspace=frontend
+
+cd cv-service
+.\venv\Scripts\activate
+uvicorn main:app --port 8000 --reload

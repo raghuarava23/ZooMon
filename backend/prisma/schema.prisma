@@ -1,0 +1,353 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User model for authentication
+model User {
+  user_id    String    @id @default(uuid())
+  username   String    @unique
+  password   String
+  role       String    // ADMIN, VETERINARIAN, ZOOKEEPER
+  employee   Employee?
+}
+
+// Species model
+model Species {
+  species_id      String   @id @default(uuid())
+  common_name     String
+  scientific_name String
+  category        String   // Mammal, Bird, Reptile, Amphibian, Fish, Invertebrate
+  description     String
+  animals         Animal[]
+}
+
+// Enclosure model
+model Enclosure {
+  enclosure_id       String                 @id @default(uuid())
+  name               String
+  habitat_type       String                 // Savanna, Forest, Aquatic, Desert, Arctic, Tropical, Mixed
+  area_sqm           Float
+  capacity           Int
+  maintenance_status String                 // Operational, Under Maintenance, Closed
+  description        String
+  location_zone      String?
+  created_at         DateTime               @default(now())
+  updated_at         DateTime               @updatedAt
+  animals            Animal[]
+  assignments        EnclosureAssignment[]
+  incidents          Incident[]
+  assets             Asset[]
+  sensors            Sensor[]
+  alerts             Alert[]
+}
+
+// Animal model
+model Animal {
+  animal_id         String            @id @default(uuid())
+  name              String
+  species_id        String
+  subspecies        String?
+  gender            String            // Male, Female, Unknown
+  date_of_birth     DateTime?
+  weight_kg         Float
+  arrival_date      DateTime
+  origin            String
+  health_status     String            // Healthy, Under Treatment, Critical, Deceased
+  enclosure_id      String
+  photograph_url    String?
+  notes             String?
+  created_at        DateTime          @default(now())
+  updated_at        DateTime          @updatedAt
+  species           Species           @relation(fields: [species_id], references: [species_id])
+  enclosure         Enclosure         @relation(fields: [enclosure_id], references: [enclosure_id])
+  medical_records   MedicalRecord[]
+  vaccinations      Vaccination[]
+  feeding_schedules FeedingSchedule[]
+  feeding_logs      FeedingLog[]
+  incidents         Incident[]
+  health_checkups   HealthCheckup[]
+  treatments        Treatment[]
+  sensors           Sensor[]
+  alerts            Alert[]
+  welfare_scores    WelfareScore[]
+}
+
+// Employee model
+model Employee {
+  employee_id        String                @id @default(uuid())
+  user_id            String?               @unique
+  name               String
+  role               String                // Admin, Veterinarian, Zookeeper, Maintenance, Other
+  department         String
+  contact_number     String
+  email              String
+  date_joined        DateTime
+  status             String                // Active, Inactive
+  user               User?                 @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  shifts             Shift[]
+  attendance         Attendance[]
+  assignments        EnclosureAssignment[]
+  medical_records    MedicalRecord[]
+  reported_incidents Incident[]            @relation("ReportedIncidents")
+  assigned_incidents Incident[]            @relation("AssignedIncidents")
+}
+
+// Medical Record model
+model MedicalRecord {
+  record_id       String    @id @default(uuid())
+  animal_id       String
+  visit_date      DateTime
+  diagnosis       String
+  treatment       String
+  medication      String
+  veterinarian_id String
+  follow_up_date  DateTime?
+  remarks         String
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+  animal          Animal    @relation(fields: [animal_id], references: [animal_id], onDelete: Cascade)
+  veterinarian    Employee  @relation(fields: [veterinarian_id], references: [employee_id])
+}
+
+// Vaccination model
+model Vaccination {
+  vaccination_id    String   @id @default(uuid())
+  animal_id         String
+  vaccine_name      String
+  administered_date DateTime
+  next_due_date     DateTime
+  administered_by   String
+  batch_number      String
+  animal            Animal   @relation(fields: [animal_id], references: [animal_id], onDelete: Cascade)
+}
+
+// Treatment model
+model Treatment {
+  treatment_id String    @id @default(uuid())
+  animal_id    String
+  name         String
+  dosage       String
+  start_date   DateTime
+  end_date     DateTime?
+  status       String    // Ongoing, Completed, Suspended
+  animal       Animal    @relation(fields: [animal_id], references: [animal_id], onDelete: Cascade)
+}
+
+// Health Checkup model
+model HealthCheckup {
+  checkup_id     String    @id @default(uuid())
+  animal_id      String
+  scheduled_date DateTime
+  completed_date DateTime?
+  status         String    // Scheduled, Completed, Missed
+  conducted_by   String
+  notes          String?
+  animal         Animal    @relation(fields: [animal_id], references: [animal_id], onDelete: Cascade)
+}
+
+// Feeding Schedule model
+model FeedingSchedule {
+  schedule_id        String       @id @default(uuid())
+  animal_id          String
+  food_type          String
+  quantity_kg        Float
+  feeding_time       String       // time string, e.g., "08:30"
+  frequency          String       // Daily, Weekly, Custom
+  assigned_keeper_id String
+  active             Boolean      @default(true)
+  animal             Animal       @relation(fields: [animal_id], references: [animal_id], onDelete: Cascade)
+  logs               FeedingLog[]
+}
+
+// Feeding Log model
+model FeedingLog {
+  log_id       String           @id @default(uuid())
+  schedule_id  String?
+  animal_id    String
+  food_type    String
+  quantity_kg  Float
+  fed_at       DateTime         @default(now())
+  keeper_id    String
+  was_consumed Boolean
+  remarks      String?
+  schedule     FeedingSchedule? @relation(fields: [schedule_id], references: [schedule_id], onDelete: SetNull)
+  animal       Animal           @relation(fields: [animal_id], references: [animal_id], onDelete: Cascade)
+}
+
+// Shift model
+model Shift {
+  shift_id    String   @id @default(uuid())
+  employee_id String
+  shift_date  DateTime
+  shift_type  String   // Morning, Afternoon, Night
+  start_time  String   // "08:00"
+  end_time    String   // "16:00"
+  employee    Employee @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade)
+}
+
+// Attendance model
+model Attendance {
+  attendance_id String    @id @default(uuid())
+  employee_id   String
+  date          DateTime
+  check_in      String
+  check_out     String?
+  status        String    // Present, Absent, Late
+  employee      Employee  @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade)
+}
+
+// Enclosure Assignment model
+model EnclosureAssignment {
+  assignment_id String    @id @default(uuid())
+  employee_id   String
+  enclosure_id  String
+  assigned_from DateTime
+  assigned_to   DateTime?
+  employee      Employee  @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade)
+  enclosure     Enclosure @relation(fields: [enclosure_id], references: [enclosure_id], onDelete: Cascade)
+}
+
+// Incident model
+model Incident {
+  incident_id      String     @id @default(uuid())
+  date_time        DateTime   @default(now())
+  type             String     // Animal Injury, Animal Escape, Staff Injury, Equipment Failure, Visitor Complaint, Other
+  description      String
+  severity         String     // Low, Medium, High, Critical
+  reported_by_id   String
+  assigned_to_id   String?
+  status           String     // Open, In Progress, Resolved, Closed
+  resolution_notes String?
+  resolved_at      DateTime?
+  enclosure_id     String?
+  animal_id        String?
+  reported_by      Employee   @relation("ReportedIncidents", fields: [reported_by_id], references: [employee_id])
+  assigned_to      Employee?  @relation("AssignedIncidents", fields: [assigned_to_id], references: [employee_id])
+  enclosure        Enclosure? @relation(fields: [enclosure_id], references: [enclosure_id], onDelete: SetNull)
+  animal           Animal?    @relation(fields: [animal_id], references: [animal_id], onDelete: SetNull)
+}
+
+// Asset model
+model Asset {
+  asset_id                   String             @id @default(uuid())
+  name                       String
+  category                   String             // Vehicle, Medical Equipment, Cleaning Equipment, Communication Device, IT Equipment, Other
+  purchase_date              DateTime
+  purchase_cost              Float
+  status                     String             // Available, In Use, Under Maintenance, Retired
+  assigned_to_employee_id    String?
+  assigned_to_enclosure_id   String?
+  last_maintenance_date      DateTime?
+  next_maintenance_date      DateTime?
+  serial_number              String
+  notes                      String?
+  enclosure                  Enclosure?         @relation(fields: [assigned_to_enclosure_id], references: [enclosure_id], onDelete: SetNull)
+  maintenance                AssetMaintenance[]
+}
+
+// Asset Maintenance model
+model AssetMaintenance {
+  maintenance_id   String   @id @default(uuid())
+  asset_id         String
+  maintenance_date DateTime
+  cost             Float
+  description      String
+  performed_by     String
+  asset            Asset    @relation(fields: [asset_id], references: [asset_id], onDelete: Cascade)
+}
+
+// Inventory Item model
+model InventoryItem {
+  item_id        String                 @id @default(uuid())
+  name           String
+  category       String                 // Animal Feed, Medicine, Cleaning Supply, Maintenance Material, Other
+  unit           String                 // kg, litre, piece, box
+  current_stock  Float
+  reorder_level  Float
+  supplier       String
+  unit_cost      Float
+  notes          String?
+  transactions   InventoryTransaction[]
+}
+
+// Inventory Transaction model
+model InventoryTransaction {
+  transaction_id   String        @id @default(uuid())
+  item_id          String
+  type             String        // IN, OUT
+  quantity         Float
+  reference        String        // e.g. "Feeding Log #123"
+  performed_by     String
+  transaction_date DateTime      @default(now())
+  notes            String?
+  item             InventoryItem @relation(fields: [item_id], references: [item_id], onDelete: Cascade)
+}
+
+// Audit Log model
+model AuditLog {
+  audit_id   String   @id @default(uuid())
+  timestamp  DateTime @default(now())
+  user_id    String
+  action     String   // CREATE, UPDATE, DELETE
+  table_name String
+  record_id  String
+  old_value  String?  // JSON string
+  new_value  String?  // JSON string
+}
+
+// ── Phase 2 AWIMS Models ──────────────────────────────────────────────────────
+
+// Sensor model
+model Sensor {
+  sensor_id    String          @id @default(uuid())
+  type         String          // GPS, Temperature, HeartRate, Activity
+  status       String          // Active, Offline, Maintenance
+  enclosure_id String?
+  animal_id    String?
+  enclosure    Enclosure?      @relation(fields: [enclosure_id], references: [enclosure_id], onDelete: SetNull)
+  animal       Animal?         @relation(fields: [animal_id], references: [animal_id], onDelete: SetNull)
+  readings     SensorReading[]
+}
+
+// Sensor Reading model
+model SensorReading {
+  reading_id  String   @id @default(uuid())
+  sensor_id   String
+  value       Float
+  recorded_at DateTime @default(now())
+  sensor      Sensor   @relation(fields: [sensor_id], references: [sensor_id], onDelete: Cascade)
+
+  @@index([sensor_id, recorded_at])
+}
+
+// Alert model
+model Alert {
+  alert_id     String     @id @default(uuid())
+  severity     String     // Warning, Critical
+  message      String
+  is_resolved  Boolean    @default(false)
+  animal_id    String?
+  enclosure_id String?
+  created_at   DateTime   @default(now())
+  resolved_at  DateTime?
+  animal       Animal?    @relation(fields: [animal_id], references: [animal_id], onDelete: Cascade)
+  enclosure    Enclosure? @relation(fields: [enclosure_id], references: [enclosure_id], onDelete: Cascade)
+}
+
+// Welfare Score model
+model WelfareScore {
+  score_id      String   @id @default(uuid())
+  animal_id     String
+  score         Float    // 0 to 100
+  calculated_at DateTime @default(now())
+  animal        Animal   @relation(fields: [animal_id], references: [animal_id], onDelete: Cascade)
+}
+
