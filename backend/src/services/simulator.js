@@ -53,8 +53,10 @@ export const startSimulator = async () => {
         if (!cfg) continue;
 
         // Random walk with occasional spike (~1.5% chance per tick)
+        const current = sensorState[sensor.sensor_id] ?? cfg.base;
+        const reversion = (cfg.base - current) * 0.1; // pull back toward baseline so spikes don't get stuck
         const delta = (Math.random() * cfg.variance * 2) - cfg.variance;
-        let newValue = (sensorState[sensor.sensor_id] ?? cfg.base) + delta;
+        let newValue = current + reversion + delta;
         if (Math.random() < 0.015) {
           newValue += (Math.random() > 0.5 ? cfg.variance * 8 : -cfg.variance * 8);
         }

@@ -6,7 +6,7 @@ import { Stethoscope, Calendar, AlertCircle } from 'lucide-react';
 export default function VeterinaryPage() {
   const { data: records = [], isLoading } = useQuery({
     queryKey: ['vet-records'],
-    queryFn: () => api.get('/veterinary/records').then(r => r.data),
+    queryFn: () => api.get('/veterinary/medical-records').then(r => r.data),
   });
   const { data: checkups = [] } = useQuery({
     queryKey: ['vet-checkups-upcoming'],
