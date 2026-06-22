@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../lib/api';
 import { Search, PawPrint, Filter } from 'lucide-react';
@@ -12,6 +13,7 @@ const HEALTH_BADGE = {
 };
 
 export default function AnimalsPage() {
+  const navigate = useNavigate();
   const [search, setSearch]   = useState('');
   const [health, setHealth]   = useState('');
 
@@ -70,13 +72,13 @@ export default function AnimalsPage() {
               {animals.length === 0 ? (
                 <tr><td colSpan={7} className="text-center py-12 text-slate-500">No animals found.</td></tr>
               ) : animals.map(a => (
-                <tr key={a.animal_id}>
+                <tr key={a.animal_id} onClick={() => navigate(`/animals/${a.animal_id}`)} className="cursor-pointer">
                   <td>
                     <div className="flex items-center gap-2">
                       <div className="w-7 h-7 rounded-full bg-brand-900 flex items-center justify-center">
                         <PawPrint className="w-3 h-3 text-brand-400" />
                       </div>
-                      <span className="font-medium text-slate-900">{a.name}</span>
+                      <span className="font-medium text-slate-900 hover:text-brand-400 hover:underline">{a.name}</span>
                     </div>
                   </td>
                   <td>

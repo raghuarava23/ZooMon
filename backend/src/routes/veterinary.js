@@ -56,6 +56,32 @@ router.post('/medical-records', authenticateJWT, requireRole(['VETERINARIAN', 'A
   }
 });
 
+// GET /api/medical-records - List all medical records (with Zookeeper enclosure limits)
+router.get('/medical-records', authenticateJWT, async (req, res) => {
+  try {
+    let whereClause = {};
+
+    if (req.user.role === 'ZOOKEEPER') {
+      const activeEnclosures = await getZookeeperEnclosures(req.user.employee_id);
+      whereClause.animal = { enclosure_id: { in: activeEnclosures } };
+    }
+
+    const records = await prisma.medicalRecord.findMany({
+      where: whereClause,
+      include: {
+        animal: { include: { species: true } },
+        veterinarian: true
+      },
+      orderBy: { visit_date: 'desc' }
+    });
+
+    return res.json(records);
+  } catch (error) {
+    console.error('List Medical Records Error:', error);
+    return res.status(500).json({ error: 'Server error listing medical records.' });
+  }
+});
+
 // GET /api/medical-records/animal/:id - Get medical history for an animal
 router.get('/medical-records/animal/:id', authenticateJWT, async (req, res) => {
   const { id } = req.params;

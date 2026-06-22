@@ -8,6 +8,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import AnimalsPage from './pages/AnimalsPage';
+import AnimalDetailPage from './pages/AnimalDetailPage';
 import EnclosuresPage from './pages/EnclosuresPage';
 import VeterinaryPage from './pages/VeterinaryPage';
 import FeedingPage from './pages/FeedingPage';
@@ -33,6 +34,7 @@ export default function App() {
               {/* Accessible by all authenticated roles */}
               <Route path="/" element={<DashboardPage />} />
               <Route path="/animals" element={<AnimalsPage />} />
+              <Route path="/animals/:id" element={<AnimalDetailPage />} />
               <Route path="/enclosures" element={<EnclosuresPage />} />
               <Route path="/incidents" element={<IncidentsPage />} />
               <Route path="/digital-twin" element={<DigitalTwinPage />} />

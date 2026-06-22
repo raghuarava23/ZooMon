@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import api from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
 import { AlertTriangle, Filter, Plus, X } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -9,10 +11,10 @@ const STATUS_BADGE = { Open: 'badge-red', 'In Progress': 'badge-yellow', Resolve
 
 export default function IncidentsPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [statusFilter, setStatusFilter] = useState('');
   const [sevFilter, setSevFilter]       = useState('');
   const [isModalOpen, setIsModalOpen]   = useState(false);
-  const [errorMsg, setErrorMsg]         = useState('');
 
   // Form state
   const [formData, setFormData] = useState({
@@ -56,10 +58,10 @@ export default function IncidentsPage() {
         enclosure_id: '',
         animal_id: ''
       });
-      setErrorMsg('');
+      toast.success('Incident reported successfully.');
     },
     onError: (err) => {
-      setErrorMsg(err.response?.data?.error || 'Failed to file incident report.');
+      toast.error(err.response?.data?.error || 'Failed to file incident report.');
     }
   });
 
@@ -70,12 +72,11 @@ export default function IncidentsPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setErrorMsg('');
 
     const { type, severity, description, enclosure_id, animal_id } = formData;
 
     if (!type || !severity || !description) {
-      setErrorMsg('Please fill in all required fields.');
+      toast.error('Please fill in all required fields.');
       return;
     }
 
@@ -83,6 +84,7 @@ export default function IncidentsPage() {
       type,
       severity,
       description,
+      reported_by_id: user?.employee_id,
       enclosure_id: enclosure_id || null,
       animal_id: animal_id || null
     });
@@ -190,12 +192,6 @@ export default function IncidentsPage() {
 
             {/* Scrollable Body */}
             <form onSubmit={handleSubmit} className="overflow-y-auto p-5 space-y-4">
-              {errorMsg && (
-                <div className="text-xs font-semibold text-red-400 bg-red-950/20 border border-red-800/30 rounded-lg p-3">
-                  {errorMsg}
-                </div>
-              )}
-
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="label">Incident Type *</label>
